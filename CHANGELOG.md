@@ -1,0 +1,51 @@
+# Changelog
+
+All notable changes to Cloakchat will be documented in this file.
+
+## [1.5.1] - 2025-08-10
+
+### Changed
+
+- **Renamed to Cloakchat** — new name, icon, links and MIT licence (original copyright kept in `LICENSE`). Settings saved under the old `bs_` prefix and deleted messages saved in the old `betterchat` IndexedDB are copied over once on first load; the old data is left in place. `bc_engine_tweaks` is now `cc_engine_tweaks`, `BETTER_CHAT_DEV` is now `CLOAKCHAT_DEV`.
+
+### Fixed
+
+- **Bitmoji Hide** — was broken after Snapchat bundle update. The presence session factory moved from `talk.client.createPresenceSession` to `presence.createPresenceSession`. Patched to target the new location. Also fixed async handling — `createPresenceSession` is now an async method, so the proxy chains through the promise before neutering `activate`.
+- **Presence Logging** — uncaught promise rejection when `peekingParticipants` or `typingParticipants` was undefined. Added null coalescing to both loops.
+- **Voice notes unplayable on phones** — Chrome records Opus-in-MP4 (and Linux Chrome has no AAC encoder), but Snapchat's mobile apps only play AAC. Recordings are now re-encoded to AAC-LC in a regular MP4 via `mediabunny` + `@mediabunny/aac-encoder` (FFmpeg AAC as WASM) before sending. Adds ~1.7 MB to the bundle.
+- **Upload as Snaps** — converted chat media to a snap by splicing protobuf bytes (`slice(2)`, byte 0 → `0x5a`). That only works while the snapdoc is <128 bytes; real snapdocs (~330 bytes) use multi-byte varint lengths, so the result was corrupt. Now decodes with Snapchat's own `MessageContent` codec and re-encodes as `snapdoc`.
+- **Send Snaps as Mobile** — `DWEB_SNAP_SENDING_CONTEXT` is what *adds* the "sent from Snapchat Web" link + tappable sticker to snaps, so the override is now `false` (it previously returned a bare `true`, which Snapchat read as `undefined` and so happened to work). COF overrides now return a promise of `{ ...original, value }`.
+
+### Removed
+
+- **Private Stories** setting — the `DWEB_PRIVATE_STORIES_VIEWING` flag no longer exists in the Snapchat bundle; web story code handles `isPrivate` natively.
+
+### Added
+
+- **Dev logging** — set `CLOAKCHAT_DEV=true` when building to enable verbose `[Cloakchat]` console output. The dev server (`npm start`) enables this automatically. Production builds strip info/warn logs but keep errors visible.
+- **Voice Notes** — mic button in the chat input row. While recording: discard (trash or Esc), pause/resume, live timer, stop-and-preview (play back before sending), send. Records `audio/mp4` via MediaRecorder and sends through Snapchat's own `messaging.sendVoiceNote`.
+- **Video snaps** — "Upload Media as Snaps" (was "Upload Images as Snaps") now also accepts MP4/MOV/WebM: adds video types to Snapchat's upload allow-list and the file input's `accept`.
+- **Snap stickers on web** — stickers from Snapchat's own packs (`creativeToolItem` → `snapSticker`) showed "Not Supported on Web" because the web sticker renderer has no `snapSticker` case. New `unsupported-messages` module wraps the shared `MessageContent.decode` and rewrites them into the `bitmojiSticker` shape, which renders `mediaContent.contentUrl` as an image. URLs restricted to `*.sc-cdn.net` / `*.snapchat.com`.
+- **Snap Peek (experimental)** — "Peek" button on feed rows with a new snap. Downloads + decrypts the snap's media via Snapchat's own helpers and shows it in an overlay without playing it in Snapchat's viewer. Not guaranteed undetectable: one test snap later showed `openedBy: 1` for unconfirmed reasons; another peek left the snap unopened.
+- **Hide "Using Snapchat Web"** — blocks the "IS USING SNAPCHAT FOR WEB" notice that Snapchat sends the first time you message a chat from web. Two-layer approach: (1) a `patches/dweb-upsell.ts` patch wraps the `Worker` constructor to inject a `fetch` interceptor into the messaging WASM worker; it parses the gRPC `CreateContentMessage` proto envelope and drops requests where `content_type = STATUS (7)`, returning a fake OK response so the engine doesn't retry; (2) a store subscriber deletes any dwebUpsell messages that arrive from the server (old notices from previous sessions). On by default.
+- **Anti-Delete Messages** — messages other people delete are kept with a "Deleted by sender" label, and saved to IndexedDB (`cloakchat` / `deleted-messages`) so they come back after a reload. Edited messages show "Edited (N earlier versions)" (edit history is memory-only). Your own deletes are left alone.
+- **Personalization Opt-Out** — forces `EU_DSA_PERSONALIZATION_ELIGIBLE` on, showing the EU-only "Why am I seeing this content?" menu on Spotlight everywhere. On by default.
+- **Streak Keeper** (opt-in) — sends a 1×1 black snap to any streak expiring within 4 hours, checked every 30 minutes.
+- **Web unlocks** (COF flag overrides in `condition-onset-flags`): Prevent Auto Reload (`DWEB_REFRESH_DURATION`, default on), Story Replies (`DWEB_STORIES_REPLY`), Block Ads (`DWEB_ENABLE_ADS`, default on), High Quality Snaps (`DWEB_CAMERA_QUALITY` → WebP @ 0.99, default on).
+
+### Investigated
+
+- **Voice notes** — found the full implementation path: `messaging.sendVoiceNote` wraps `XC` from module `56639`, which calls `ue(conversationId, options, audioBlob, userLocale, extra)`. It internally calls `URL.createObjectURL(audioBlob)`, then uses a decoder (`y.$i`) to extract duration. The feature gate appears to be the `DWEB_SNAP_SENDING_CONTEXT` COF flag — when enabled, web can send snaps with attachments. The underlying proto uses `voiceNoteContent` with `boltUrl`, `contentObject` (encrypted audio bytes), `key`, and `iv` fields. Sending works from in-page code; the `createObjectURL` failure observed during MCP testing is a cross-context limitation of the DevTools protocol, not a Snapchat restriction.
+
+- **HEVC calls** (`ADL_ENABLE_HEVC_DWEB2`) — dead end. It's an A/B test (`ADL_ENABLE_HEVC_ON_WEB_TO_MOBILE`, off for this account), and Chrome on Linux has no HEVC encoder, decoder or WebRTC codec, so forcing it on would break calls.
+- **Engine tweaks harness** — `engine-tweaks` module merges localStorage `cc_engine_tweaks` into the messaging engine's startup tweak map. Eight tweaks tested; all accepted, none produced a visible change on this account. Results in `docs/snapchat-web-internals.md`.
+- **`KRAKEN_CLIENT_CONFIG`** — a base64 blob forwarded to the messaging engine as tweak `KRAKEN_CLIENT_CONFIG_COF_OVERRIDE64`; currently empty (`DEFAULT`). The engine also takes ~100 numbered tweaks (enum `QB`, module 20606), e.g. `ENABLE_AUTO_READ_WATERMARK`, `SNAP_REPLAY_DURATION_MS`, `ENABLE_VOICE_NOTE_TRANSCRIPTION`, `SPONSORED_SNAPS_ENABLED`, set in `initializeClient` (module 48017). Unexplored.
+
+### Technical Notes
+
+- Snapchat refactored their presence system: `PresenceServiceImpl` is now a class instead of a plain store object. Methods like `setAwayState`, `setScreenshotDetected`, and `broadcastTypingActivity` are now on the presence state directly, not nested under `talk.client`.
+- `createPresenceSession` is an async method on the presence service that returns a promise — proxying it requires handling the resolved session, not the raw return value.
+- Location spoofing module (`4401`) and notification module (`6018`) exist in the bundle but aren't exposed through the main store — could be hooked if needed for future features.
+- `sendVoiceNote` signature: `(conversationId, _null, audioBlob, userLocale, _null)` → internally creates object URL, decodes audio duration, encrypts with `voiceNoteContent` proto, then calls `me(conversationId, null, {content, contentType: NOTE, ...})` to send.
+- Voice note content proto (`tJ`) has fields: `boltUrl` (string), `contentObject` (bytes), `key` (bytes), `iv` (bytes).
+- Module `56639` exports `XC` (the sendVoiceNote implementation) among many other client methods (`pn`, `wb`, `pe`, etc.).
