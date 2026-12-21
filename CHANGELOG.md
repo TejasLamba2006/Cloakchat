@@ -2,6 +2,17 @@
 
 All notable changes to Cloakchat will be documented in this file.
 
+## [Unreleased]
+
+### Added
+
+- **Send Studio** — drop a photo, video or audio file on Snapchat Web (or use the new upload button next to the voice-note button) and a studio opens: preview it, choose how to send it (snap, voice note or chat media), tick any number of chats with search and Select all, and send. Snaps go through Snapchat's own `sendSnap`, voice notes through the voice-note path (audio is extracted from a video and re-encoded to AAC), chat media through `sendMediaMessage`. Each chat reports Sent or Failed on its own. HEVC video is flagged because this browser cannot play it. On by default; the switch is in the menu and the module takes over file drags while it is on.
+- **Video fallback** — when a video in a chat will not play (typically HEVC from a phone, which Chrome without a platform decoder cannot play), a bar says why and links to the decrypted file instead of leaving a blank frame.
+
+### Removed
+
+- **Hide "Using Snapchat Web"** — removed. It only hid the "IS USING SNAPCHAT FOR WEB" notice in your own chat view; the people you message still saw it. The transport block I wrote matched requests on a field that is not the content type and read the body from the wrong place, so it never dropped anything. Recording the real traffic showed why it cannot work from the browser: in a chat with no notice, one text produced exactly one message request, and the notice appeared in the same second with the next server message id, still there after a reload. Snapchat's servers add it when the first message comes from "Snapchat Web". Details in `docs/snapchat-web-internals.md` section 4.
+
 ## [1.5.1] - 2025-08-10
 
 ### Changed
@@ -27,7 +38,7 @@ All notable changes to Cloakchat will be documented in this file.
 - **Video snaps** — "Upload Media as Snaps" (was "Upload Images as Snaps") now also accepts MP4/MOV/WebM: adds video types to Snapchat's upload allow-list and the file input's `accept`.
 - **Snap stickers on web** — stickers from Snapchat's own packs (`creativeToolItem` → `snapSticker`) showed "Not Supported on Web" because the web sticker renderer has no `snapSticker` case. New `unsupported-messages` module wraps the shared `MessageContent.decode` and rewrites them into the `bitmojiSticker` shape, which renders `mediaContent.contentUrl` as an image. URLs restricted to `*.sc-cdn.net` / `*.snapchat.com`.
 - **Snap Peek (experimental)** — "Peek" button on feed rows with a new snap. Downloads + decrypts the snap's media via Snapchat's own helpers and shows it in an overlay without playing it in Snapchat's viewer. Not guaranteed undetectable: one test snap later showed `openedBy: 1` for unconfirmed reasons; another peek left the snap unopened.
-- **Hide "Using Snapchat Web"** — blocks the "IS USING SNAPCHAT FOR WEB" notice that Snapchat sends the first time you message a chat from web. Two-layer approach: (1) a `patches/dweb-upsell.ts` patch wraps the `Worker` constructor to inject a `fetch` interceptor into the messaging WASM worker; it parses the gRPC `CreateContentMessage` proto envelope and drops requests where `content_type = STATUS (7)`, returning a fake OK response so the engine doesn't retry; (2) a store subscriber deletes any dwebUpsell messages that arrive from the server (old notices from previous sessions). On by default.
+- **Hide "Using Snapchat Web"** — shipped in 1.5.1 but it never worked and has been removed (see Unreleased). It hid the notice only on your own screen.
 - **Anti-Delete Messages** — messages other people delete are kept with a "Deleted by sender" label, and saved to IndexedDB (`cloakchat` / `deleted-messages`) so they come back after a reload. Edited messages show "Edited (N earlier versions)" (edit history is memory-only). Your own deletes are left alone.
 - **Personalization Opt-Out** — forces `EU_DSA_PERSONALIZATION_ELIGIBLE` on, showing the EU-only "Why am I seeing this content?" menu on Spotlight everywhere. On by default.
 - **Streak Keeper** (opt-in) — sends a 1×1 black snap to any streak expiring within 4 hours, checked every 30 minutes.

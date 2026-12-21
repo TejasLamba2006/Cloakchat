@@ -21,7 +21,7 @@ function ensureAacEncoder() {
   return encoderReady;
 }
 
-export async function toAacMp4(blob: Blob): Promise<Blob> {
+export async function toAacMp4(blob: Blob, { discardVideo = false } = {}): Promise<Blob> {
   await ensureAacEncoder();
 
   const target = new BufferTarget();
@@ -29,6 +29,7 @@ export async function toAacMp4(blob: Blob): Promise<Blob> {
     input: new Input({ source: new BlobSource(blob), formats: ALL_FORMATS }),
     output: new Output({ format: new Mp4OutputFormat({ fastStart: 'in-memory' }), target }),
     audio: { codec: 'aac', bitrate: 64_000, forceTranscode: true },
+    video: discardVideo ? { discard: true } : undefined,
   });
   if (!conversion.isValid) {
     throw new Error(`AAC conversion invalid: ${conversion.discardedTracks.map((t) => t.reason).join(', ')}`);

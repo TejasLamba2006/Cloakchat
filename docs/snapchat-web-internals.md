@@ -45,7 +45,7 @@ The engine sends over two channels:
 Snapchat creates the worker from a tiny blob (`importScripts("<chunk url>")`) and revokes the blob URL right
 after `new Worker()`. To inject code: wrap `URL.createObjectURL` to read small JS blobs synchronously (sync XHR
 on a `blob:` URL works), then wrap `window.Worker` and, for `{ name: 'messaging-wasm-worker' }`, build a new blob
-with our prelude + the original text. See `patches/dweb-upsell.ts`. This must run as a **patch** (before
+with our prelude + the original text. This must run as a **patch** (before
 Snapchat's code); modules load too late.
 
 ---
@@ -85,7 +85,14 @@ It says who deleted and what kind (1 = snap, 2 = chat), but not which message.
 `messaging.sendTextMessage(conversationId, text)`, `sendVoiceNote(destination, blob, locale)`,
 `sendSnap(destination, snap, cameraFeature, onStart, onOk, onErr, source)`, `sendMediaMessage(destination, blobs)`.
 `destination = { conversations: [conversationId], stories: [], phoneNumbers: [], massSnaps: [] }`.
-`sendSnap` reports failure through `onErr` and does not throw.
+`sendSnap` reports failure through `onErr` and does not throw. A snap's media object is
+`{ media: Blob, mediaType: 'Image'|'Video', hasAudio, loopPlayback, overlayMedia: undefined, videoCodec: undefined }`;
+the camera-feature argument can be `'Conversation'` and the last argument (metrics `source`) any string.
+`sendMediaMessage(destination, [File])` is chat media. A destination only needs `conversations: [conversationId]`;
+`conversationId` objects come from `messaging.feed[uuid].conversationId`, participants are `{ id, str }` and names
+come from `user.publicUsers` (a Map keyed by `{ id, str }`), `auth.userId` is a plain string. Send Studio uses these.
+A video Snapchat cannot decode (HEVC on a browser with no decoder) fails in the player with
+`MEDIA_ERR_SRC_NOT_SUPPORTED`; the file is an MP4 whose sample entry is `hvc1`.
 
 ### Voice notes (Verified)
 Snapchat reads duration via `new Audio()`, so the file must be MP4 (WebM reports `Infinity`). Phones only play
@@ -109,19 +116,43 @@ snapdoc is ≥128 bytes (multi-byte length).
 
 ---
 
-## 4. "IS USING SNAPCHAT FOR WEB" (Verified, blocked)
+## 4. "IS USING SNAPCHAT FOR WEB" (Verified: added by the server, cannot be blocked from the page)
 
-The engine sends a STATUS message `statusMessage.dwebUpsell = {}` (5 bytes: `42 03 8a 01 00`) the first time you
-message a chat from web. It's created inside the engine, so page-side flags can't stop it.
+The first time you message a chat from web, the chat gets a STATUS message `statusMessage.dwebUpsell = {}`
+(5 plaintext bytes, `42 03 8a 01 00`). The other person sees "IS USING SNAPCHAT FOR WEB".
 
-Fix (`patches/dweb-upsell.ts`): inject a `fetch` wrapper into the messaging worker, parse each
-`CreateContentMessage` gRPC body, and drop it when the unencrypted envelope's field 4 → field 2 is
-`7` (STATUS), answering with a fake gRPC OK so the engine doesn't retry. A store subscriber also deletes old
-`dwebUpsell` messages already on the server. Tested: first message to a new chat produced text only.
-Caveat: this drops every web-originated STATUS message; web doesn't create others today.
+**What was tried and why it failed.** An extension build (1.5.1) injected a `fetch` wrapper into the messaging
+worker and dropped `CreateContentMessage` requests whose envelope field 4.2 equalled 7. It never dropped anything:
+(1) the engine calls `fetch(new Request(...))`, so the body is on the Request, not in `init`; (2) envelope field 4.2
+is not the content type (text reads 1, a voice note's first request reads 4). The notice then disappeared from the
+local chat only because a store filter deleted it, which looked like success. The phone still showed it.
 
-Related: `HAS_USED_DWEB` is a server user property (key `DWEB_SEEN = 674`, overrides in localStorage
-`sup_overrides`). It only drives the page's first-time UI; the engine never reads it. **Dead end** for blocking.
+**What the traffic shows** (worker-side recorder, `fetch` + `WebSocket.send` of every request, Chrome 159 on Linux,
+client header `x-snap-client-user-agent: SnapchatWeb/14.33.0 PROD (linux ...)`):
+
+- Chat with no notice, first text sent: one `CreateContentMessage` (the text) and its 200 response. Afterwards the
+  engine made `SendTypingNotification`, `UpdateConversation`, presence WebSocket frames and a telemetry POST.
+  No second message request. The chat then held the text and the notice with consecutive ids (490/491 live, 3/4 after
+  a reload), created within the same second, and the notice survived the reload.
+- A later text in a chat that already has the notice: the same single request, no new notice.
+- Message content is end-to-end encrypted in the engine; only an envelope is plaintext. The envelope of a text reads
+  top-level fields `1 (18B), 2 (varint), 3 (key material), 4 (103B), 8 (20B)` and, inside 4, `{2:1, 3:71B, 4:<len>, 7:2}`.
+  Field 4.4 is the encrypted content: 16 bytes more than the plaintext.
+
+**Conclusion.** The browser sends no request that carries the notice. Snapchat's servers create it when they see a
+first message from a client that identifies as Snapchat Web. Dropping the one request would drop the user's own
+message. Not possible from the page.
+
+**Untested idea, not shipped.** The server probably keys off the client identity header. Spoofing it might stop the
+notice, but it could also break delivery or flag the account, and it cannot be tried without a chat that has never
+been messaged from web (each such chat can be used once).
+
+Re-recording: the worker-injection technique in section 2 can wrap `fetch` and `WebSocket.prototype.send` inside the
+messaging worker and post what it sees to the page over a `BroadcastChannel`. The helper that did this was removed
+with the feature.
+
+Related: `HAS_USED_DWEB` is a server user property (key `DWEB_SEEN = 674`, overrides in localStorage `sup_overrides`).
+It only drives the page's first-time UI. **Dead end** for blocking.
 
 ---
 
@@ -232,6 +263,6 @@ Messaging kept working with every combination; no console errors.
 
 ### Dead ends
 - HEVC calls (see flags).
-- Blocking `dwebUpsell` via `HAS_USED_DWEB`.
+- Blocking `dwebUpsell` via `HAS_USED_DWEB`, via dropping a request, or via a store filter (see section 4).
 - Reading message text in transit (encrypted in the engine).
 - `tweaks` store slice: an empty stub (`updateTweak: () => {}`).

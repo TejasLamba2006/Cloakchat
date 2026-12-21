@@ -1,7 +1,7 @@
 {
   "name": "Cloakchat",
   "version": "1.5.1",
-  "description": "Snapchat Web, unlocked: hide the web label, recover deleted messages, save media, send voice notes and more.",
+  "description": "Snapchat Web, unlocked: keep deleted messages, send voice notes, save media, stay hidden and more.",
   "scripts": {
     "start": "rm -rf ./public/build/ && node ./scripts/dev.js",
     "build": "npm run build:chrome",

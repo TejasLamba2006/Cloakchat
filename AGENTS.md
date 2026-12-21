@@ -20,12 +20,12 @@ Snapchat page loads
 - **Reaching Snapchat internals** (`src/script/utils/snapchat.ts`): push a fake chunk into `window.webpackChunk_snapchat_web_calling_app` to get webpack's `require`, then find modules by **substring-matching their stringified source** (e.g. `'broadcastTypingActivity'`). Helpers: `getSnapchatStore()`, `getCofStore()`, `getSnapchatWebpackRequire()`, `getConversation()`, `getSnapchatPublicUser()`. Never use module ids; they change on every Snapchat deploy. These string predicates are the fragile part: when a feature breaks after a Snapchat deploy, check them first.
 - **Typical feature**: save the original store function in a module-level variable, replace it (through `store.setState`), restore it when the setting is turned off. See `modules/presence-detection/index.ts`.
 - **Feature flags** (COF): wrap `getClientCofValue` and return `{ ...original, value }`. See `modules/condition-onset-flags/index.ts`. The store's own `overrides` field is compiled out and does nothing.
-- **Worker code injection**: `patches/dweb-upsell.ts` wraps `URL.createObjectURL` and `Worker` to prepend a prelude to the messaging worker. It drops outgoing STATUS gRPC messages (the "Using Snapchat Web" notice).
+- **Worker code injection** is possible (wrap `URL.createObjectURL` and `Worker`, prepend a prelude to the `messaging-wasm-worker` blob) but nothing uses it now. `docs/snapchat-web-internals.md` section 2 says how, and section 4 records the one thing we tried it for.
 - **Engine tweaks**: `modules/engine-tweaks` merges `localStorage.cc_engine_tweaks` (`{"<id>":"<value>"}`) into the engine's startup tweak map. Research tool, no UI.
 
 ## Key Directories
 
-- `src/script/patches/`: early patches (cross-tab, firefox, dweb-upsell).
+- `src/script/patches/`: early patches (cross-tab, firefox).
 - `src/script/modules/<kebab-name>/`: one feature each, `index.ts` exports `new X()`.
 - `src/script/modules/settings-menu/`: settings UI (Preact), `components/settings/*.tsx` is one file per setting.
 - `src/script/lib/`: `module.ts` (base class), `settings.ts`, `constants.ts` (IDs and defaults).
@@ -68,7 +68,7 @@ Snapchat page loads
 - `src/script/index.ts`: load order and host guard.
 - `src/script/utils/snapchat.ts`: all webpack/store lookups.
 - `src/script/lib/constants.ts`, `lib/settings.ts`, `lib/module.ts`: settings and module core.
-- `src/script/patches/dweb-upsell.ts`: worker injection and the "Using Snapchat Web" blocker.
+- `src/script/patches/cross-tab.ts`: lets several Snapchat tabs stay open.
 - `src/script/modules/voice-note/`: record/pause/preview/send, AAC re-encode in `aac.ts`.
 - `scripts/chrome.js`, `firefox.js`, `userscript.js`, `dev.js`: separate esbuild configs, duplicated by design; keep them in step.
 - `CHANGELOG.md`, `docs/snapchat-web-internals.md`: update both when you ship or learn something.

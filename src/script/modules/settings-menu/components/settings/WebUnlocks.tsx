@@ -17,12 +17,6 @@ const TOGGLES: { id: SettingId; name: string; description: string }[] = [
     description: 'Capture camera snaps as high-quality WebP instead of JPEG.',
   },
   {
-    id: 'HIDE_WEB_LABEL',
-    name: 'Hide "Using Snapchat Web"',
-    description:
-      'Block the "IS USING SNAPCHAT FOR WEB" notice from being sent when you first message a chat. Requires page reload.',
-  },
-  {
     id: 'ANTI_DELETE',
     name: 'Anti-Delete Messages',
     description:
@@ -39,6 +33,12 @@ const TOGGLES: { id: SettingId; name: string; description: string }[] = [
     name: 'Streak Keeper',
     description:
       'Send a 1-pixel black snap to any streak expiring within 4 hours. Off by default: sends real snaps from your account.',
+  },
+  {
+    id: 'SEND_STUDIO',
+    name: 'Send Studio',
+    description:
+      'Pick or drop a photo, video or audio file and send it as a snap, voice note or chat media to as many chats as you like.',
   },
   {
     id: 'SNAP_PEEK',

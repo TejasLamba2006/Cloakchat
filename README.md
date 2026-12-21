@@ -5,7 +5,7 @@
 <h1 align="center">Cloakchat</h1>
 
 <p align="center">
-  Snapchat Web, unlocked. Hide the "using Snapchat Web" label, keep deleted messages, send voice notes, save media and more.
+  Snapchat Web, unlocked. Keep deleted messages, send voice notes, save media and more.
 </p>
 
 <p align="center">
@@ -20,7 +20,6 @@
 ## Features
 
 **Privacy and presence**
-- 👻 **Hide the "Using Snapchat Web" notice**: the message Snapchat adds to a chat the first time you write from web is never sent.
 - 👤 **Always Present / Invisible**: bypass or hide presence detection.
 - 📱 **Mobile**: appear to be on mobile; snaps sent from web carry no web link or sticker.
 - 📸 **Screenshots**: bypass screenshot detection.
@@ -28,6 +27,7 @@
 
 **Messages and media**
 - 🗑️ **Anti-Delete**: messages other people delete stay visible with a "Deleted by sender" label, and survive a reload. Edits keep their earlier versions.
+- 📤 **Send Studio**: drop any photo, video or audio file, pick snap, voice note or chat media, tick as many chats as you like, send.
 - 🎙️ **Voice notes**: record, pause, preview and send. Audio is converted to AAC so it plays on phones.
 - 👀 **Snap Peek (experimental)**: look at a snap without opening the chat. Not guaranteed undetectable.
 - 💾 **Media saving, auto-save messages, unrestricted file sizes**, and upload images or videos as snaps.

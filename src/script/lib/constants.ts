@@ -39,9 +39,9 @@ export const SettingIds = {
   BLOCK_ADS: 'BLOCK_ADS',
   HIGH_QUALITY_SNAPS: 'HIGH_QUALITY_SNAPS',
   SNAP_PEEK: 'SNAP_PEEK',
-  HIDE_WEB_LABEL: 'HIDE_WEB_LABEL',
   ANTI_DELETE: 'ANTI_DELETE',
   STREAK_KEEPER: 'STREAK_KEEPER',
+  SEND_STUDIO: 'SEND_STUDIO',
   PERSONALIZATION_OPT_OUT: 'PERSONALIZATION_OPT_OUT',
 } as const;
 
@@ -91,9 +91,9 @@ export const defaultSettingValues = {
   [SettingIds.BLOCK_ADS]: true,
   [SettingIds.HIGH_QUALITY_SNAPS]: true,
   [SettingIds.SNAP_PEEK]: true,
-  [SettingIds.HIDE_WEB_LABEL]: true,
   [SettingIds.ANTI_DELETE]: true,
   [SettingIds.STREAK_KEEPER]: false,
+  [SettingIds.SEND_STUDIO]: true,
   [SettingIds.PERSONALIZATION_OPT_OUT]: true,
 };
 
