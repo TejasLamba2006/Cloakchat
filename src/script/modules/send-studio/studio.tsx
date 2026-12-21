@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { logError } from '../../lib/debug';
 import { toAacMp4 } from '../voice-note/aac';
 import { probe, type Probe } from './probe';
-import { listRecipients, sendMediaTo, sendSnapTo, sendVoiceTo } from './send';
+import { listRecipients, loadMissingUsers, sendMediaTo, sendSnapTo, sendVoiceTo } from './send';
 
 type Mode = 'snap' | 'voice' | 'media';
 type Status = 'sending' | 'sent' | 'failed';
@@ -52,10 +52,16 @@ export default function Studio({ file, onClose, onPick }: Props) {
   // media tools read. Chat media goes out as the File itself so Snapchat's own checks still see the patched size.
   const raw = useMemo(() => file.slice(0, undefined, file.type), [file]);
   const url = useMemo(() => URL.createObjectURL(raw), [raw]);
-  const recipients = useMemo(listRecipients, []);
+  const [recipients, setRecipients] = useState(listRecipients);
   const shown = recipients.filter((r) => r.name.toLowerCase().includes(query.trim().toLowerCase()));
 
   useEffect(() => () => URL.revokeObjectURL(url), [url]);
+
+  useEffect(() => {
+    loadMissingUsers()
+      .then((loaded) => loaded && setRecipients(listRecipients()))
+      .catch((error) => logError('Send Studio: could not load friend names:', error));
+  }, []);
 
   useEffect(() => {
     setMode(modes[0] ?? 'snap');
@@ -249,7 +255,7 @@ export default function Studio({ file, onClose, onPick }: Props) {
                         onChange={() => toggle(r.id)}
                       />
                       <span className="avatar" aria-hidden="true">
-                        {r.name[0]?.toUpperCase()}
+                        {r.avatar != null ? <img src={r.avatar} alt="" loading="lazy" /> : r.name[0]?.toUpperCase()}
                       </span>
                       <span className="name">{r.name}</span>
                       {s != null && (
