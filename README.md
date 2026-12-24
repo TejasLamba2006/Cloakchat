@@ -42,7 +42,7 @@
 > [!WARNING]
 > This extension is provided "as is", with no warranty of any kind. You use it at your own risk; the author is not liable for lost data, account actions or other consequences.
 
-Store listings are not live yet. For now, install from source:
+Store listings are not live yet. Download the build for your browser from the [latest release](https://github.com/TejasLamba2006/Cloakchat/releases/latest) and follow the [install guide](https://tejas.is-a.dev/Cloakchat#install). To build from source instead:
 
 1. Clone `git@github.com:TejasLamba2006/Cloakchat.git` and run `npm install`.
 2. `npm run build:chrome` (or `build:firefox`, `build:userscript`).

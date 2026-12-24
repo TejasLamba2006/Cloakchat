@@ -2,12 +2,18 @@
 
 All notable changes to Cloakchat will be documented in this file.
 
-## [Unreleased]
+## [1.5.2] - 2026-12-24
 
 ### Added
 
+- **Update notice** — once a day Cloakchat checks GitHub for a newer release and, if there is one, shows a card with a button to the install guide. "Later" hides it for 3 days. The userscript updates itself through Tampermonkey instead.
+- **Report on Discord** — when something in Cloakchat fails, a card says what failed and offers "Report on Discord". It copies the version, browser and error (shown on the card, with chat and user ids removed) and opens the Discord server so you can paste it. Nothing is sent on its own.
 - **Send Studio** — drop a photo, video or audio file on Snapchat Web (or use the new upload button next to the voice-note button) and a studio opens: preview it, choose how to send it (snap, voice note or chat media), tick any number of chats with search and Select all, and send. Snaps go through Snapchat's own `sendSnap`, voice notes through the voice-note path (audio is extracted from a video and re-encoded to AAC), chat media through `sendMediaMessage`. Each chat reports Sent or Failed on its own. HEVC video is flagged because this browser cannot play it. On by default; the switch is in the menu and the module takes over file drags while it is on.
 - **Video fallback** — when a video in a chat will not play (typically HEVC from a phone, which Chrome without a platform decoder cannot play), a bar says why and links to the decrypted file instead of leaving a blank frame.
+
+### Fixed
+
+- **Voice notes failed to send on Windows** — "Cloakchat: voice note failed to send." appeared on every recording, and Send Studio voice notes failed the same way. Chrome on Windows has its own AAC encoder but only accepts 96, 128, 160 or 192 kbps, and voice notes are encoded at 64 kbps. The encoder bundled with Cloakchat is now used on every system.
 
 ### Removed
 

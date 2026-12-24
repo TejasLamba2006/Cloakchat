@@ -1,28 +1,11 @@
-import {
-  ALL_FORMATS,
-  BlobSource,
-  BufferTarget,
-  Conversion,
-  Input,
-  Mp4OutputFormat,
-  Output,
-  canEncodeAudio,
-} from 'mediabunny';
+import { ALL_FORMATS, BlobSource, BufferTarget, Conversion, Input, Mp4OutputFormat, Output } from 'mediabunny';
 import { registerAacEncoder } from '@mediabunny/aac-encoder';
 
 // Snapchat's mobile apps only play AAC voice notes. Chrome's MediaRecorder emits Opus-in-MP4 (fragmented), and on
 // Linux there is no native AAC encoder at all, so re-encode to AAC-LC in a regular (non-fragmented) MP4.
-let encoderReady: Promise<void> | null = null;
-
-function ensureAacEncoder() {
-  encoderReady ??= canEncodeAudio('aac').then((native) => {
-    if (!native) registerAacEncoder();
-  });
-  return encoderReady;
-}
-
 export async function toAacMp4(blob: Blob, { discardVideo = false } = {}): Promise<Blob> {
-  await ensureAacEncoder();
+  // Always the bundled encoder: Chrome on Windows has a native one, but it rejects 64 kbps (only 96/128/160/192).
+  registerAacEncoder();
 
   const target = new BufferTarget();
   const conversion = await Conversion.init({

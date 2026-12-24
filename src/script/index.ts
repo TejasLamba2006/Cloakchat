@@ -1,4 +1,5 @@
 import { logInfo, logWarn } from './lib/debug';
+import { reportUncaughtErrors } from './lib/report';
 
 (async () => {
   const { hostname, pathname } = new URL(location.href);
@@ -11,6 +12,7 @@ import { logInfo, logWarn } from './lib/debug';
   }
 
   logInfo(`Cloakchat v${process.env.VERSION}`);
+  reportUncaughtErrors();
 
   if (document.readyState === 'complete') {
     logWarn('Cloakchat did not inject immediately, page was already loaded.');

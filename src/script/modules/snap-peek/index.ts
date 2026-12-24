@@ -1,6 +1,7 @@
 import settings from '../../lib/settings';
 import Module from '../../lib/module';
 import { logError } from '../../lib/debug';
+import { reportError } from '../../lib/report';
 import { generateTagName } from '../../utils/document';
 import { getSnapchatStore, getSnapchatWebpackModuleId, getSnapchatWebpackRequire } from '../../utils/snapchat';
 
@@ -177,7 +178,7 @@ async function peek(getSnaps: () => Promise<any[]>) {
       overlay.appendChild(frame);
     }
   } catch (error) {
-    logError('Snap Peek failed:', error);
+    reportError('Snap Peek could not load this snap', error);
     overlay.textContent = 'Cloakchat: could not load this snap.';
   }
 }

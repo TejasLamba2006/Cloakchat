@@ -1,6 +1,6 @@
 import settings from '../../lib/settings';
 import Module from '../../lib/module';
-import { logError } from '../../lib/debug';
+import { reportError } from '../../lib/report';
 import { getSnapchatStore, getSnapchatWebpackModuleId, getSnapchatWebpackRequire } from '../../utils/snapchat';
 
 const store = getSnapchatStore();
@@ -96,7 +96,7 @@ function patchSendMessageWithContent(mananger: any) {
               }
             } catch (error) {
               // Fall back to sending as normal chat media rather than dropping the upload.
-              logError('Upload as snap failed, sending as chat media:', error);
+              reportError('upload as snap failed, so it was sent as chat media', error);
             }
           }
 

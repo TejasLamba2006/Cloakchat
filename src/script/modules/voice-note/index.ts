@@ -1,6 +1,8 @@
 import settings from '../../lib/settings';
 import Module from '../../lib/module';
 import { logError } from '../../lib/debug';
+import { showNotice } from '../../lib/notice';
+import { reportError } from '../../lib/report';
 import { generateTagName } from '../../utils/document';
 import { getSnapchatStore } from '../../utils/snapchat';
 
@@ -164,7 +166,7 @@ async function sendVoiceNote(blob: Blob) {
   // Resolved at send time: the note goes to whichever chat is open when Send is pressed.
   const conversationId = getConversationId();
   if (conversationId == null) {
-    alert('Cloakchat: open a chat to send a voice note.');
+    showNotice({ title: 'No chat is open', message: 'Open a chat, then send the voice note.' });
     return;
   }
   const destination = { phoneNumbers: [], conversations: [conversationId], stories: [], massSnaps: [] };
@@ -175,8 +177,7 @@ async function sendVoiceNote(blob: Blob) {
     const aac = await toAacMp4(blob);
     await store.getState().messaging.sendVoiceNote(destination, aac, navigator.language);
   } catch (error) {
-    logError('Voice note failed to send:', error);
-    alert('Cloakchat: voice note failed to send.');
+    reportError('voice note failed to send', error);
   }
 }
 
@@ -186,7 +187,11 @@ async function startRecording() {
     stream = await navigator.mediaDevices.getUserMedia({ audio: true });
   } catch (error) {
     logError('Microphone unavailable:', error);
-    alert('Cloakchat: microphone access was denied or is unavailable.');
+    showNotice({
+      title: 'Cloakchat cannot use your microphone',
+      message:
+        'Allow microphone access for snapchat.com in your browser, check that a microphone is connected, and try again.',
+    });
     return;
   }
 

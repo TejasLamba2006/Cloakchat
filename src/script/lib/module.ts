@@ -1,4 +1,5 @@
-import { logError, logInfo } from './debug';
+import { logInfo } from './debug';
+import { reportError } from './report';
 
 interface ModuleInterface {
   name: string;
@@ -15,7 +16,7 @@ export default class Module implements ModuleInterface {
       this.load();
       logInfo(`Loaded: ${this.name}`);
     } catch (error) {
-      logError(`Error loading module ${this.name}:`, error);
+      reportError(`${this.name} could not start`, error);
     }
   }
 

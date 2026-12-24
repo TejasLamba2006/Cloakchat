@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { logError } from '../../lib/debug';
+import { reportError } from '../../lib/report';
 import { toAacMp4 } from '../voice-note/aac';
 import { probe, type Probe } from './probe';
 import { listRecipients, loadMissingUsers, sendMediaTo, sendSnapTo, sendVoiceTo } from './send';
@@ -119,7 +120,7 @@ export default function Studio({ file, onClose, onPick }: Props) {
       try {
         voice = await toAacMp4(raw, { discardVideo: isVideo });
       } catch (error) {
-        logError('Send Studio: audio conversion failed:', error);
+        reportError('Send Studio could not convert the audio', error);
         setNotice('Could not read the audio in this file.');
         setBusy(false);
         return;
@@ -143,7 +144,7 @@ export default function Studio({ file, onClose, onPick }: Props) {
         }
         setStatus((s) => ({ ...s, [target.id]: 'sent' }));
       } catch (error) {
-        logError(`Send Studio: sending to ${target.name} failed:`, error);
+        reportError(`Send Studio could not send the ${mode}`, error);
         setStatus((s) => ({ ...s, [target.id]: 'failed' }));
         setErrors((e) => ({ ...e, [target.id]: error instanceof Error ? error.message : 'Snapchat refused it' }));
       }

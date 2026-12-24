@@ -10,7 +10,7 @@ const { transform } = require('lightningcss');
   console.log('Building: Chrome Extension');
 
   await ESBuild.build({
-    entryPoints: ['./src/script'],
+    entryPoints: ['./src/script', './src/update-check'],
     bundle: true,
     minify: true,
     sourcemap: false,
@@ -61,6 +61,10 @@ const { transform } = require('lightningcss');
         js: ['./build/script.js'],
         run_at: 'document_start',
         world: 'MAIN',
+      },
+      {
+        matches: ['https://web.snapchat.com/*', 'https://*.snapchat.com/*'],
+        js: ['./build/update-check.js'],
       },
     ],
     host_permissions: ['https://web.snapchat.com/*', 'https://*.snapchat.com/*'],

@@ -10,7 +10,7 @@ const { transform } = require('lightningcss');
   console.log('Building: Firefox Extension');
 
   await ESBuild.build({
-    entryPoints: ['./src/script', './src/inject'],
+    entryPoints: ['./src/script', './src/inject', './src/update-check'],
     bundle: true,
     minify: true,
     sourcemap: false,
@@ -61,6 +61,10 @@ const { transform } = require('lightningcss');
         js: ['./build/inject.js'],
         run_at: 'document_start',
         all_frames: true,
+      },
+      {
+        matches: ['https://web.snapchat.com/*', 'https://*.snapchat.com/*'],
+        js: ['./build/update-check.js'],
       },
     ],
     permissions: ['webNavigation', 'https://web.snapchat.com/*', 'https://*.snapchat.com/*'],

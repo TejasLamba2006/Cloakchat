@@ -19,6 +19,8 @@ const USER_SCRIPT_METADATA = (scriptTextContent) => `
 // @license      MIT
 // @homepageURL  https://tejas.is-a.dev/Cloakchat
 // @namespace    https://tejas.is-a.dev/Cloakchat
+// @updateURL    https://github.com/TejasLamba2006/Cloakchat/releases/latest/download/cloakchat.user.js
+// @downloadURL  https://github.com/TejasLamba2006/Cloakchat/releases/latest/download/cloakchat.user.js
 // ==/UserScript==
 
 GM_addElement('script', {

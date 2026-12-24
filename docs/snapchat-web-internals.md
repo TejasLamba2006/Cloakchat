@@ -97,7 +97,9 @@ A video Snapchat cannot decode (HEVC on a browser with no decoder) fails in the 
 ### Voice notes (Verified)
 Snapchat reads duration via `new Audio()`, so the file must be MP4 (WebM reports `Infinity`). Phones only play
 **AAC**; Chrome records Opus, and Linux Chrome has no AAC encoder at all, so we re-encode with
-`@mediabunny/aac-encoder` (WASM). Voice notes carry
+`@mediabunny/aac-encoder` (WASM). Always use the bundled encoder: Chrome on Windows has a native one, but
+`AudioEncoder.isConfigSupported` accepts only 96/128/160/192 kbps there (Chromium `audio_encoder.cc`), so our 64 kbps
+failed with `no_encodable_target_codec`. Voice notes carry
 `messageTypeMetadata.audioNoteMetadata = { allowsTranscription, transcriptions: [] }`.
 
 ### "Not Supported on Web" (Verified)
@@ -261,8 +263,19 @@ Messaging kept working with every combination; no console errors.
   opened later for an unexplained reason. Not guaranteed undetectable.
 - **Security policy:** Snapchat's CSP allows `blob:` workers and WebAssembly but blocks `fetch` to localhost.
 
+- **Snaps web cannot open ("only for mobile"):** Verified on one real chat. The message sits in the store as
+  `contentType: 1` with `content` of 0 bytes and `remoteMediaReferences: []`, so Snap Peek has nothing to download.
+  The worker's `BatchDeltaSync` response carries the same event as wire content type `21` (the engine maps it to
+  store type 1). Its envelope is `2=21 6[0] 7=1 9[..]` with no encrypted payload fields. Every other message in the
+  same sync (text, media) carries `3[71]` and `4[24..211]`; the empty `6` is normal and means nothing. So the server
+  sent a payload-less event. Ruled out: the client user agent. Rewriting `x-snap-client-user-agent` to an iOS value
+  on the worker's gRPC calls returned HTTP 200 and byte-identical sync responses. The sync requests carry no content
+  type capability list (`SyncConversations`: user id + one fixed32; `BatchDeltaSync`: per-conversation ids and sync
+  tokens). The engine binary has no snap-content fetch RPC. Not checked: the `mcs-cof-ids-bin` request header.
+
 ### Dead ends
 - HEVC calls (see flags).
 - Blocking `dwebUpsell` via `HAS_USED_DWEB`, via dropping a request, or via a store filter (see section 4).
 - Reading message text in transit (encrypted in the engine).
 - `tweaks` store slice: an empty stub (`updateTweak: () => {}`).
+- Showing a mobile-only snap (content type 21): the server sends no payload, whatever user agent is used.
