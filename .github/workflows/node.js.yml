@@ -18,7 +18,7 @@ jobs:
       - run: npm --version
       - run: npm cache clean --force
       - name: Install Node Dependencies
-        run: npm install --no-package-lock
+        run: npm ci
       - name: Lint
         run: npm run lint
       - name: Build Chrome

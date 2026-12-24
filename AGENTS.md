@@ -81,7 +81,7 @@ Snapchat page loads
 
 ## Runtime/Tooling Preferences
 
-- **Node 20** (`.node-version` 20.10.0) and **npm** (lockfile v3). No `engines` or `packageManager` field. CI uses Node 20 and runs `npm install --no-package-lock`, so it ignores the committed lockfile.
+- **Node 20** (`.node-version` 20.10.0) and **npm** (lockfile v3). No `engines` or `packageManager` field. CI uses Node 20 and `npm ci`, so keep `package-lock.json` in step with `package.json`.
 - esbuild with import-glob, esbuild-sass-plugin and LightningCSS; targets `chrome58` and `firefox58`. No sourcemaps.
 - `npm install` may report esbuild's postinstall as blocked; builds still work.
 - Heavy dependencies: `mediabunny` and `@mediabunny/aac-encoder` (FFmpeg AAC as WebAssembly, MPL-2.0) added about 1.7 MB to `script.js` (now about 2 MB). It matters for Firefox add-on review, which flags the encoder's `eval`-based worker start.
