@@ -21,21 +21,21 @@
 
 **Privacy and presence**
 - 👤 **Presence**: stay active when you leave the tab, and hide your Bitmoji or appear on mobile.
-- 📱 **Mobile**: appear to be on mobile; snaps sent from web carry no web link or sticker.
-- 📸 **Screenshots**: bypass screenshot detection.
-- 🫣 **Peeking notification**: get notified when someone is peeking at a conversation.
+- 📱 **Send snaps as mobile**: snaps sent from web carry no web link or sticker.
+- 📸 **Hide screenshots, typing and story views**: each has its own switch, and the settings show what friends can still see.
+- 🫣 **Peek alerts**: get notified when someone is peeking at a conversation.
 
 **Messages and media**
-- 🗑️ **Anti-Delete**: messages other people delete stay visible with a "Deleted by sender" label, and survive a reload. Edits keep their earlier versions.
+- 🗑️ **Keep deleted messages**: messages other people delete stay visible with a "Deleted by sender" label, and survive a reload. Edits keep their earlier versions.
 - 📤 **Send Studio**: drop any photo, video or audio file, pick snap, voice note or chat media, tick as many chats as you like, send.
-- 🎙️ **Voice notes**: record, pause, preview and send. Audio is converted to AAC so it plays on phones.
-- 👀 **Snap Peek (experimental)**: look at a snap without opening the chat. Not guaranteed undetectable.
-- 💾 **Media saving, auto-save messages, unrestricted file sizes**, and upload images or videos as snaps.
+- 🎙️ **Voice notes**: record with a live waveform, pause, preview and send. Audio is converted to AAC so it plays on phones.
+- 👀 **Peek at snaps (experimental)**: look at a snap without opening the chat. Not guaranteed undetectable.
+- 💾 **Save photos, videos and messages**, send files of any size, and turn uploads into snaps.
 - 🧩 **Sticker support**: Snapchat's own stickers render instead of "Not Supported on Web".
 
 **Extras**
-- 🔥 **Streak Keeper** (off by default): sends a tiny snap when a streak is about to expire.
-- 🗂️ **Multiple tabs**, story replies, ad blocking, and more in the settings menu.
+- 🔥 **Keep streaks alive** (off by default): sends a tiny snap when a streak is about to expire.
+- 🗂️ **Several tabs at once**, story replies, ad blocking, and more in the settings.
 
 ## Install
 

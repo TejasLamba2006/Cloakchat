@@ -87,7 +87,7 @@ Snapchat page loads
 - `npm install` may report esbuild's postinstall as blocked; builds still work.
 - Heavy dependencies: `mediabunny` and `@mediabunny/aac-encoder` (FFmpeg AAC as WebAssembly, MPL-2.0) added about 1.7 MB to `script.js` (now about 2 MB). It matters for Firefox add-on review, which flags the encoder's `eval`-based worker start.
 - Git: default branch `main`, remote `TejasLamba2006/Cloakchat` (public). Push or change a release only when asked.
-- Version comes from `package.json` (currently 1.5.2); bump it together with `package-lock.json` and the changelog heading. Unreleased work goes under `## [Unreleased]`.
+- Version comes from `package.json` (currently 1.6.0); bump it together with `package-lock.json` and the changelog heading. Unreleased work goes under `## [Unreleased]`.
 - Tag releases exactly `v<major>.<minor>.<patch>`; the update notice ignores any other tag. After a release, bump `VERSION` and the sizes in the website's `src/app/Cloakchat/site.ts` (portfolio-v3), because the notice sends people there.
 - Releases are GitHub release assets: `cloakchat-chrome-v<version>.zip`, `cloakchat-firefox-v<version>.zip` (the contents of `public/`) and `cloakchat.user.js` (from `public/build/userscript.js`). Build and zip one target at a time, since each build wipes the previous one.
 
