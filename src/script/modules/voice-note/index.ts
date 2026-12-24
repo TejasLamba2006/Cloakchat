@@ -3,15 +3,18 @@ import Module from '../../lib/module';
 import { logError } from '../../lib/debug';
 import { showNotice } from '../../lib/notice';
 import { reportError } from '../../lib/report';
-import { generateTagName } from '../../utils/document';
+import { generateTagName, getChatBar } from '../../utils/document';
 import { getSnapchatStore } from '../../utils/snapchat';
+import styles from './index.scss';
 
 // Snapchat's sendVoiceNote reads duration via `new Audio()`; WebM reports Infinity, MP4 works.
 const MIME_TYPE = 'audio/mp4';
 const CONTAINER_ID = generateTagName();
 const RED = '#ff3b30';
+const PURPLE = '#8f6ff2';
+const WAVE_STEP = 6;
 const svg = (path: string) =>
-  `<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="${path}"/></svg>`;
+  `<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="${path}"/></svg>`;
 const ICONS = {
   mic: svg(
     'M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z',
@@ -33,7 +36,10 @@ interface Preview {
 const store = getSnapchatStore();
 let observer: MutationObserver | null = null;
 let recorder: MediaRecorder | null = null;
-let buttonClass = '';
+let analyser: AnalyserNode | null = null;
+/** Loudness of the recording so far, 0 to 1, one entry per tick. */
+let levels: number[] = [];
+let bar: ShadowRoot | null = null;
 let afterStop: AfterStop = 'discard';
 let preview: Preview | null = null;
 let elapsed = 0;
@@ -45,14 +51,13 @@ function getConversationId() {
   return uuid ? store.getState().messaging.conversations[uuid]?.conversation?.conversationId : null;
 }
 
-function iconButton(icon: string, label: string, onClick: () => void, color = '') {
+function iconButton(icon: string, label: string, onClick: () => void, className = '') {
   const button = document.createElement('button');
   button.type = 'button';
-  button.className = buttonClass;
+  button.className = className;
   button.innerHTML = icon;
   button.title = label;
   button.setAttribute('aria-label', label);
-  button.style.color = color;
   button.addEventListener('click', onClick);
   return button;
 }
@@ -66,11 +71,42 @@ function recordedMs() {
   return elapsed + (recorder?.state === 'recording' ? Date.now() - segmentStart : 0);
 }
 
-function timeLabel(color = 'inherit') {
+function timeLabel() {
   const time = document.createElement('span');
   time.setAttribute('role', 'timer');
-  time.style.cssText = `align-self:center;min-width:3.5em;text-align:center;font-variant-numeric:tabular-nums;color:${color}`;
   return time;
+}
+
+function currentLevel() {
+  if (analyser == null) return 0;
+  const samples = new Float32Array(analyser.fftSize);
+  analyser.getFloatTimeDomainData(samples);
+  const rms = Math.sqrt(samples.reduce((sum, sample) => sum + sample * sample, 0) / samples.length);
+  // Square root because speech is quiet: on a linear scale the bars barely move.
+  return Math.min(1, Math.sqrt(rms) * 2);
+}
+
+/** Draws bars up to `played` (0 to 1) in `color` and the rest faded. */
+function drawWave(canvas: HTMLCanvasElement, bars: number[], color: string, played: number) {
+  const { clientWidth: width, clientHeight: height } = canvas;
+  canvas.width = width * devicePixelRatio;
+  canvas.height = height * devicePixelRatio;
+  const context = canvas.getContext('2d')!;
+  context.scale(devicePixelRatio, devicePixelRatio);
+  const textColor = getComputedStyle(canvas).color;
+  bars.forEach((level, index) => {
+    const barHeight = Math.max(3, level * height);
+    const isPlayed = index < played * bars.length;
+    context.globalAlpha = isPlayed ? 1 : 0.35;
+    context.fillStyle = isPlayed ? color : textColor;
+    context.fillRect(index * WAVE_STEP, (height - barHeight) / 2, WAVE_STEP / 2, barHeight);
+  });
+}
+
+/** The whole recording squeezed or stretched to fill the canvas. */
+function fitLevels(canvas: HTMLCanvasElement) {
+  const count = Math.floor(canvas.clientWidth / WAVE_STEP);
+  return Array.from({ length: count }, (_, index) => levels[Math.floor((index / count) * levels.length)] ?? 0);
 }
 
 function clearPreview() {
@@ -80,24 +116,20 @@ function clearPreview() {
   preview = null;
 }
 
-function renderPreview(container: HTMLElement, { audio, blob }: Preview) {
+function renderPreview({ audio, blob }: Preview) {
   const time = timeLabel();
-  const tick = () =>
-    (time.textContent = audio.paused
-      ? formatTime(elapsed)
-      : `${formatTime(audio.currentTime * 1000)} / ${formatTime(elapsed)}`);
-  tick();
-  audio.ontimeupdate = tick;
+  const wave = document.createElement('canvas');
   audio.onplay = audio.onpause = audio.onended = () => render();
 
-  container.replaceChildren(
+  showBar(
     iconButton(ICONS.trash, 'Discard voice note (Esc)', () => {
       clearPreview();
       render();
     }),
     audio.paused
       ? iconButton(ICONS.resume, 'Play preview', () => audio.play())
-      : iconButton(ICONS.pause, 'Pause preview', () => audio.pause()),
+      : iconButton(ICONS.pause, 'Pause preview', () => audio.pause(), 'accent'),
+    wave,
     time,
     iconButton(
       ICONS.send,
@@ -107,41 +139,86 @@ function renderPreview(container: HTMLElement, { audio, blob }: Preview) {
         render();
         sendVoiceNote(blob);
       },
-      '#0fadff',
+      'send',
     ),
   );
+
+  const bars = fitLevels(wave);
+  const tick = () => {
+    const position = audio.ended ? 0 : audio.currentTime * 1000;
+    time.textContent = position > 0 ? `${formatTime(position)} / ${formatTime(elapsed)}` : formatTime(elapsed);
+    drawWave(wave, bars, PURPLE, position / elapsed);
+  };
+  tick();
+  if (!audio.paused) timer = window.setInterval(tick, 100);
+}
+
+/** Puts the recording bar in the place of Snapchat's text box; `showMic` puts the text box back. */
+function showBar(...children: HTMLElement[]) {
+  const container = document.getElementById(CONTAINER_ID);
+  const chatBar = getChatBar();
+  if (container == null || chatBar == null) return;
+
+  if (bar == null || bar.host.parentElement !== container) {
+    const host = document.createElement('div');
+    host.style.cssText = 'flex:1;min-width:0';
+    bar = host.attachShadow({ mode: 'closed' });
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync(styles);
+    bar.adoptedStyleSheets = [sheet];
+    container.replaceChildren(host);
+  }
+  chatBar.textBox.style.display = 'none';
+  // Replacing the buttons drops keyboard focus, so hand it to the button that took the old one's place.
+  const focused = Array.from(bar.children).indexOf(bar.activeElement!);
+  bar.replaceChildren(...children);
+  if (focused >= 0) children[Math.min(focused, children.length - 1)]?.focus();
+}
+
+function showMic() {
+  const container = document.getElementById(CONTAINER_ID);
+  const chatBar = getChatBar();
+  if (container == null || chatBar == null) return;
+  chatBar.textBox.style.display = '';
+  container.replaceChildren(iconButton(ICONS.mic, 'Record voice note', startRecording, chatBar.rightButton.className));
 }
 
 function render() {
-  const container = document.getElementById(CONTAINER_ID);
   clearInterval(timer);
-  if (container == null) return;
 
   if (preview != null) {
-    renderPreview(container, preview);
+    renderPreview(preview);
     return;
   }
 
   if (recorder == null) {
-    container.replaceChildren(iconButton(ICONS.mic, 'Record voice note', startRecording));
+    showMic();
     return;
   }
 
   const paused = recorder.state === 'paused';
-  const time = timeLabel(paused ? 'inherit' : RED);
-  const tick = () => (time.textContent = `${paused ? 'Paused' : '●'} ${formatTime(recordedMs())}`);
-  tick();
-  if (!paused) timer = window.setInterval(tick, 500);
+  const time = timeLabel();
+  if (!paused) time.className = 'recording';
+  const wave = document.createElement('canvas');
 
-  container.replaceChildren(
+  showBar(
     iconButton(ICONS.trash, 'Discard voice note (Esc)', () => stopRecording('discard')),
     time,
+    wave,
     paused
-      ? iconButton(ICONS.resume, 'Resume recording', togglePause)
+      ? iconButton(ICONS.mic, 'Resume recording', togglePause, 'raised')
       : iconButton(ICONS.pause, 'Pause recording', togglePause),
     iconButton(ICONS.stop, 'Stop and preview', () => stopRecording('review')),
-    iconButton(ICONS.send, 'Send voice note', () => stopRecording('send'), '#0fadff'),
+    iconButton(ICONS.send, 'Send voice note', () => stopRecording('send'), 'send'),
   );
+
+  const tick = () => {
+    if (!paused) levels.push(currentLevel());
+    time.textContent = `${paused ? 'Paused ' : ''}${formatTime(recordedMs())}`;
+    drawWave(wave, levels.slice(-Math.floor(wave.clientWidth / WAVE_STEP)), RED, paused ? 0 : 1);
+  };
+  tick();
+  if (!paused) timer = window.setInterval(tick, 100);
 }
 
 function togglePause() {
@@ -177,7 +254,7 @@ async function sendVoiceNote(blob: Blob) {
     const aac = await toAacMp4(blob);
     await store.getState().messaging.sendVoiceNote(destination, aac, navigator.language);
   } catch (error) {
-    reportError('voice note failed to send', error);
+    reportError('Voice note didn’t send', error);
   }
 }
 
@@ -188,18 +265,24 @@ async function startRecording() {
   } catch (error) {
     logError('Microphone unavailable:', error);
     showNotice({
-      title: 'Cloakchat cannot use your microphone',
+      title: 'Can’t use your microphone',
       message:
         'Allow microphone access for snapchat.com in your browser, check that a microphone is connected, and try again.',
     });
     return;
   }
 
+  const audioContext = new AudioContext();
+  analyser = audioContext.createAnalyser();
+  audioContext.createMediaStreamSource(stream).connect(analyser);
+
   const chunks: Blob[] = [];
   const mediaRecorder = new MediaRecorder(stream, { mimeType: MIME_TYPE });
   mediaRecorder.ondataavailable = (event) => chunks.push(event.data);
   mediaRecorder.onstop = () => {
     stream.getTracks().forEach((track) => track.stop());
+    audioContext.close();
+    analyser = null;
     recorder = null;
     const blob = new Blob(chunks, { type: mediaRecorder.mimeType });
     if (chunks.length > 0 && afterStop === 'review') {
@@ -214,6 +297,7 @@ async function startRecording() {
   recorder = mediaRecorder;
   afterStop = 'discard';
   elapsed = 0;
+  levels = [];
   segmentStart = Date.now();
   mediaRecorder.start();
   render();
@@ -230,17 +314,13 @@ function onKeyDown(event: KeyboardEvent) {
 
 function injectButton() {
   if (document.getElementById(CONTAINER_ID) != null) return;
-  const textbox = document.querySelector('[role="textbox"]');
-  // ponytail: assumes textbox > input-area > wrapper sits in the input row; re-anchor if Snapchat changes the layout
-  const wrapper = textbox?.parentElement?.parentElement;
-  if (wrapper == null) return;
+  const chatBar = getChatBar();
+  if (chatBar == null) return;
 
-  const sibling = wrapper.nextElementSibling;
-  if (sibling instanceof HTMLButtonElement) buttonClass = sibling.className;
   const container = document.createElement('div');
   container.id = CONTAINER_ID;
   container.style.display = 'contents';
-  wrapper.after(container);
+  chatBar.textBox.after(container);
   render();
 }
 
@@ -266,6 +346,7 @@ class VoiceNote extends Module {
       document.removeEventListener('keydown', onKeyDown);
       stopRecording('discard');
       clearPreview();
+      showMic();
       document.getElementById(CONTAINER_ID)?.remove();
     }
   }

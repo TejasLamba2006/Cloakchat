@@ -16,7 +16,7 @@ export default class Module implements ModuleInterface {
       this.load();
       logInfo(`Loaded: ${this.name}`);
     } catch (error) {
-      reportError(`${this.name} could not start`, error);
+      reportError(`${this.name} didn’t start`, error);
     }
   }
 

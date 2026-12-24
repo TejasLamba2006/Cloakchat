@@ -26,8 +26,6 @@
   },
   "homepage": "https://tejas.is-a.dev/Cloakchat",
   "dependencies": {
-    "@mantine/core": "^8.0.1",
-    "@mantine/hooks": "^8.0.1",
     "@mediabunny/aac-encoder": "^1.66.5",
     "@tabler/icons-react": "^3.33.0",
     "cookies-js": "^1.2.3",

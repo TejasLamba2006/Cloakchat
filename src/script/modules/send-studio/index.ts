@@ -1,14 +1,15 @@
 import { h, render } from 'preact';
 import settings from '../../lib/settings';
 import Module from '../../lib/module';
-import { generateTagName } from '../../utils/document';
+import { generateTagName, getChatBar } from '../../utils/document';
 import styles from './index.scss';
 import Studio from './studio';
 
 const BUTTON_ID = generateTagName();
 const ACCEPT = 'image/*,video/*,audio/*';
+// One path with an inline fill: Snapchat's button style fills every path, which turned this outline into a solid blob.
 const UPLOAD_ICON =
-  '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg>';
+  '<svg width="24" height="24" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path style="fill:none" d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>';
 
 let enabled = false;
 let observer: MutationObserver | null = null;
@@ -86,20 +87,18 @@ function onDrop(event: DragEvent) {
 
 function injectButton() {
   if (document.getElementById(BUTTON_ID) != null) return;
-  const wrapper = document.querySelector('[role="textbox"]')?.parentElement?.parentElement;
-  // ponytail: same anchor as the voice-note button (textbox > input-area > wrapper in the input row); re-anchor if Snapchat changes it
-  const buttonClass = wrapper?.parentElement?.querySelector(':scope > button')?.className;
-  if (wrapper == null || buttonClass == null) return;
+  const chatBar = getChatBar();
+  if (chatBar == null) return;
 
   const button = document.createElement('button');
   button.id = BUTTON_ID;
   button.type = 'button';
-  button.className = buttonClass;
+  button.className = chatBar.rightButton.className;
   button.title = 'Send Studio: send a file as a snap, voice note or chat media';
   button.setAttribute('aria-label', 'Open Send Studio');
   button.innerHTML = UPLOAD_ICON;
   button.addEventListener('click', pick);
-  wrapper.after(button);
+  chatBar.rightButton.before(button);
 }
 
 class SendStudio extends Module {

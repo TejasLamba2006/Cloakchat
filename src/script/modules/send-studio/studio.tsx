@@ -120,7 +120,7 @@ export default function Studio({ file, onClose, onPick }: Props) {
       try {
         voice = await toAacMp4(raw, { discardVideo: isVideo });
       } catch (error) {
-        reportError('Send Studio could not convert the audio', error);
+        reportError('Send Studio couldn’t convert the audio', error);
         setNotice('Could not read the audio in this file.');
         setBusy(false);
         return;
@@ -144,7 +144,7 @@ export default function Studio({ file, onClose, onPick }: Props) {
         }
         setStatus((s) => ({ ...s, [target.id]: 'sent' }));
       } catch (error) {
-        reportError(`Send Studio could not send the ${mode}`, error);
+        reportError(`Send Studio couldn’t send the ${mode}`, error);
         setStatus((s) => ({ ...s, [target.id]: 'failed' }));
         setErrors((e) => ({ ...e, [target.id]: error instanceof Error ? error.message : 'Snapchat refused it' }));
       }

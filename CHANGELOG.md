@@ -2,6 +2,19 @@
 
 All notable changes to Cloakchat will be documented in this file.
 
+## [Unreleased]
+
+### Changed
+
+- **New settings panel** — settings are grouped into Privacy, Messages, Sending, Browsing, Alerts and Cloakchat, with plainer names and a search that still finds the old ones. Privacy opens with what friends can't see and what they still can. Your saved settings carry over. Typing and story settings now read "Hide …", so on means hidden.
+- **New recording bar** — recording a voice note replaces the text box with a bar that shows your voice as a waveform, with clear recording, paused and playback states.
+- **New icon**, and update and error cards that match it. The settings button moved down the right edge so it no longer covers Snapchat's own tray.
+
+### Fixed
+
+- **Chat bar buttons** — the voice note and Send Studio buttons are now the same size and evenly spaced with Snapchat's emoji and image buttons, and the upload icon is no longer a solid blob.
+- **Send files of any size** — turning it off failed with an error and left the size check disabled until a reload.
+
 ## [1.5.2] - 2026-12-24
 
 ### Added

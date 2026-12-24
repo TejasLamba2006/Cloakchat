@@ -20,7 +20,7 @@
 ## Features
 
 **Privacy and presence**
-- 👤 **Always Present / Invisible**: bypass or hide presence detection.
+- 👤 **Presence**: stay active when you leave the tab, and hide your Bitmoji or appear on mobile.
 - 📱 **Mobile**: appear to be on mobile; snaps sent from web carry no web link or sticker.
 - 📸 **Screenshots**: bypass screenshot detection.
 - 🫣 **Peeking notification**: get notified when someone is peeking at a conversation.

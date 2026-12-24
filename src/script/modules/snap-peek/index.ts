@@ -178,7 +178,7 @@ async function peek(getSnaps: () => Promise<any[]>) {
       overlay.appendChild(frame);
     }
   } catch (error) {
-    reportError('Snap Peek could not load this snap', error);
+    reportError('Peek couldn’t load this snap', error);
     overlay.textContent = 'Cloakchat: could not load this snap.';
   }
 }

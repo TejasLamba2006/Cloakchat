@@ -25,10 +25,10 @@ export function reportError(title: string, error: unknown) {
   );
 
   showNotice({
-    title: `Cloakchat: ${title}`,
-    message:
-      'To get it fixed, press Report on Discord. It copies the details below and opens our server; paste them there.',
+    title,
+    message: 'Report it so we can fix it. This copies the details and opens our Discord, where you paste them.',
     details,
+    dismissLabel: 'Close',
     action: {
       label: 'Report on Discord',
       onClick: async () => {
@@ -51,7 +51,7 @@ export function reportUncaughtErrors() {
     const topFrame = error instanceof Error ? error.stack?.split('\n').find((line) => /:\d+:\d+/.test(line)) : null;
     if (reported || !topFrame?.includes(ownScript)) return;
     reported = true;
-    reportError('something went wrong', error);
+    reportError('Something went wrong', error);
   };
   window.addEventListener('error', (event) => check(event.error));
   window.addEventListener('unhandledrejection', (event) => check(event.reason));

@@ -30,7 +30,7 @@ async function checkForUpdate() {
 
   showNotice({
     title: `Cloakchat ${latest} is out`,
-    message: `You have ${VERSION}. Download the new version and install it over the old one; the guide shows how.`,
+    message: `You have ${VERSION}. Updating takes about a minute and your settings stay.`,
     action: { label: 'Get the update', onClick: () => window.open(INSTALL_GUIDE, '_blank', 'noopener') },
     dismissLabel: 'Later',
     onDismiss: () => localStorage.setItem(SNOOZED_KEY, String(Date.now() + 3 * DAY)),

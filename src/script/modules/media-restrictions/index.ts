@@ -1,7 +1,6 @@
 import settings from '../../lib/settings';
 import Module from '../../lib/module';
 
-let oldFilePrototype: any = null;
 class MediaRestrictions extends Module {
   constructor() {
     super('Media Restrictions');
@@ -9,16 +8,11 @@ class MediaRestrictions extends Module {
   }
 
   load() {
-    const enabled = settings.getSetting('UNLIMITED_FILE_SIZE');
-
-    if (enabled && oldFilePrototype == null) {
-      oldFilePrototype = window.File.prototype;
-      Object.defineProperty(window.File.prototype, 'size', { get: () => 500 });
-    }
-
-    if (!enabled && oldFilePrototype != null) {
-      window.File.prototype = oldFilePrototype;
-      oldFilePrototype = null;
+    if (settings.getSetting('UNLIMITED_FILE_SIZE')) {
+      Object.defineProperty(window.File.prototype, 'size', { get: () => 500, configurable: true });
+    } else {
+      // The real getter is inherited from Blob, so removing ours brings it back.
+      Reflect.deleteProperty(window.File.prototype, 'size');
     }
   }
 }

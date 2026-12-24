@@ -96,7 +96,7 @@ function patchSendMessageWithContent(mananger: any) {
               }
             } catch (error) {
               // Fall back to sending as normal chat media rather than dropping the upload.
-              reportError('upload as snap failed, so it was sent as chat media', error);
+              reportError('Couldn’t make it a snap, so it was sent as chat media', error);
             }
           }
 

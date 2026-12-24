@@ -1,0 +1,74 @@
+// The recording bar, in its own shadow root. Colors come from Snapchat's variables so it follows the light or dark theme.
+:host {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  box-sizing: border-box;
+  height: 40px;
+  padding: 0 3px;
+  border: 0.5px solid var(--sigObjectDown, rgba(127, 127, 127, 0.4));
+  border-radius: 20px;
+  background: var(--sigObject, rgba(127, 127, 127, 0.15));
+}
+
+button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+button:hover,
+.raised {
+  background: rgba(127, 127, 127, 0.3);
+}
+
+button:focus-visible {
+  outline: 2px solid #8f6ff2;
+  outline-offset: 1px;
+}
+
+svg {
+  width: 18px;
+  height: 18px;
+}
+
+.accent,
+.accent:hover {
+  background: #8f6ff2;
+  color: #fff;
+}
+
+.send,
+.send:hover {
+  background: #0fadff;
+  color: #fff;
+}
+
+canvas {
+  flex: 1;
+  min-width: 0;
+  height: 24px;
+  margin: 0 6px;
+}
+
+[role='timer'] {
+  flex: none;
+  min-width: 2.5em;
+  padding: 0 4px;
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.recording {
+  color: #ff3b30;
+}
