@@ -50,7 +50,7 @@
     "@types/ws": "^8.18.2",
     "@typescript-eslint/eslint-plugin": "^8.33.1",
     "addons-linter": "^7.15.0",
-    "chokidar": "^4.0.3",
+    "chokidar": "^6.0.1",
     "dotenv": "^18.0.10",
     "esbuild": "^0.25.5",
     "esbuild-plugin-alias": "^0.2.1",
