@@ -34,7 +34,7 @@
     "fuse.js": "^7.5.0",
     "lodash.throttle": "^4.1.1",
     "mediabunny": "^1.66.5",
-    "preact": "^10.26.9",
+    "preact": "^11.3.0",
     "react": "npm:@preact/compat",
     "react-dom": "npm:@preact/compat",
     "uuid": "^11.1.0"
